@@ -1,0 +1,23 @@
+{
+  "name": "remotion-cartoon3d-ultra",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kartun 3D ultra realistic 15 detik — Three.js di Remotion, render paralel GitHub Actions 15 worker",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Cartoon3DUltra out/video.mp4 --gl=swangle --concurrency=1",
+    "still": "remotion still src/index.ts Cartoon3DUltra preview/still.png --gl=swangle --concurrency=1"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.550",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.550",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.7",
+    "@types/three": "0.187.0",
+    "typescript": "5.9.3"
+  }
+}
