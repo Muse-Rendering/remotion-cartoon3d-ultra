@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><title>Euforia Skate Park — overlay</title>
+<style>
+  html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:transparent;
+    font-family:Arial,Helvetica,sans-serif;}
+  #root{position:relative;width:1080px;height:1920px;}
+  .clip{position:absolute;left:0;width:1080px;text-align:center;color:#fff;
+    text-shadow:0 4px 30px rgba(0,0,0,.65),0 0 60px rgba(80,220,255,.40);}
+  #title{top:150px;}
+  #title .kicker{font-size:34px;font-weight:700;letter-spacing:14px;color:#ffe45e;}
+  #title h1{margin:14px 60px 0;font-size:100px;font-weight:800;letter-spacing:1px;line-height:1.1;}
+  #title .rule{width:220px;height:5px;margin:30px auto 0;border-radius:3px;
+    background:linear-gradient(90deg,transparent,#5ee7ff,#ff6ec7,transparent);}
+  #endcard{bottom:210px;}
+  #endcard .line{margin:0 70px;font-family:Georgia,'Times New Roman',serif;
+    font-size:56px;font-style:italic;line-height:1.25;}
+  #endcard .sub{margin-top:20px;font-size:30px;font-weight:700;
+    letter-spacing:8px;color:#5ee7ff;}
+  #endcard .credit{margin-top:14px;font-size:24px;
+    letter-spacing:2px;color:rgba(255,255,255,.85);}
+</style></head>
+<body>
+<div id="root" data-composition-id="skate-overlay" data-width="1080" data-height="1920" data-duration="45">
+  <div id="title" class="clip" data-start="0.3" data-duration="3.1" data-track-index="0">
+    <div class="kicker">SKATE PARK</div>
+    <h1>Euforia Skate Park</h1>
+    <div class="rule"></div>
+  </div>
+  <div id="endcard" class="clip" data-start="41.3" data-duration="3.7" data-track-index="0">
+    <div class="line">“Roda berputar, tawa tak berhenti.”</div>
+    <div class="sub">THE DIVERGENT</div>
+    <div class="credit">Model 3D: Sloyd · CC BY 4.0</div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script>
+  window.__timelines = window.__timelines || {};
+  const tl = gsap.timeline({paused: true});
+  tl.fromTo('#title', {opacity: 0, y: 46, scale: 0.96}, {opacity: 1, y: 0, scale: 1, duration: 0.7, ease: 'back.out(1.6)'}, 0.3)
+    .to('#title', {opacity: 0, y: -30, duration: 0.6, ease: 'power2.in'}, 2.8)
+    .fromTo('#endcard', {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.8, ease: 'power3.out'}, 41.3)
+    .to('#endcard', {opacity: 0, duration: 0.5, ease: 'power1.in'}, 44.5);
+  window.__timelines['skate-overlay'] = tl;
+</script>
+</body></html>
