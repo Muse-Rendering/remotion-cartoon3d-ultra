@@ -1,0 +1,133 @@
+name: Render 5 Video Sloyd (45 detik)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'sloyd-videos-5/**'
+      - '.github/workflows/render-sloyd5.yml'
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: sloyd-videos-5
+
+jobs:
+  render-chunk:
+    name: ${{ matrix.video }} chunk ${{ matrix.chunk }}/14
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 15
+      matrix:
+        video: [Pantai, Hutan, Skate, Antariksa, Salju]
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sloyd-videos-5/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Render 90 frame
+        run: |
+          START=$(( ${{ matrix.chunk }} * 90 ))
+          END=$(( START + 89 ))
+          npx remotion render src/index.ts ${{ matrix.video }} \
+            out/chunk-${{ matrix.video }}-${{ matrix.chunk }}.mp4 \
+            --frames=${START}-${END} --gl=swangle --concurrency=1 --muted \
+            --codec=h264 --crf=16 --timeout=300000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.video }}-${{ matrix.chunk }}
+          path: sloyd-videos-5/out/chunk-${{ matrix.video }}-${{ matrix.chunk }}.mp4
+          retention-days: 7
+          if-no-files-found: error
+
+  hyperframes-overlay:
+    name: Overlay HyperFrames ${{ matrix.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        id: [pantai, hutan, skate, antariksa, salju]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Lint + render overlay (telemetri mati)
+        run: |
+          npx --yes hyperframes@0.10.46 telemetry disable || true
+          npx --yes hyperframes@0.10.46 lint hyperframes/${{ matrix.id }}
+          npx --yes hyperframes@0.10.46 render hyperframes/${{ matrix.id }} -o overlay-${{ matrix.id }}.webm --format webm --fps 30 --quality looks
+          ffprobe -v error -show_entries format=duration -of csv=p=0 overlay-${{ matrix.id }}.webm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overlay-${{ matrix.id }}
+          path: sloyd-videos-5/overlay-${{ matrix.id }}.webm
+          retention-days: 7
+          if-no-files-found: error
+
+  merge:
+    name: Gabung ${{ matrix.video }}
+    needs: [render-chunk, hyperframes-overlay]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {video: Pantai, id: pantai}
+          - {video: Hutan, id: hutan}
+          - {video: Skate, id: skate}
+          - {video: Antariksa, id: antariksa}
+          - {video: Salju, id: salju}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-${{ matrix.video }}-*
+          path: sloyd-videos-5/chunks
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: overlay-${{ matrix.id }}
+          path: sloyd-videos-5/overlay
+      - name: Concat + overlay + audio + audit
+        run: |
+          ls chunks/ overlay/
+          for i in $(seq 0 14); do echo "file '$PWD/chunks/chunk-${{ matrix.video }}-$i.mp4'"; done > concat.txt
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p -r 30 base.mp4
+          ffmpeg -y -i base.mp4 -c:v libvpx-vp9 -i overlay/overlay-${{ matrix.id }}.webm -i public/audio/${{ matrix.id }}.mp3 \
+            -filter_complex "[0:v][1:v]overlay=0:0:format=auto,format=yuv420p[v]" \
+            -map "[v]" -map 2:a:0 -c:v libx264 -crf 16 -preset medium -r 30 \
+            -c:a aac -b:a 160k -ar 48000 -ac 2 -t 45 -movflags +faststart ${{ matrix.id }}-master.mp4
+          ffmpeg -y -i ${{ matrix.id }}-master.mp4 -vf scale=720:1280 -c:v libx264 -crf 20 -preset medium -pix_fmt yuv420p -r 30 -c:a aac -b:a 128k -t 45 -movflags +faststart ${{ matrix.id }}-audit.mp4
+      - name: Verifikasi ffprobe tepat 45.000 detik / 1350 frame
+        run: |
+          for f in ${{ matrix.id }}-master.mp4 ${{ matrix.id }}-audit.mp4; do
+            ffprobe -v error -select_streams v:0 -count_frames \
+              -show_entries stream=width,height,r_frame_rate,nb_read_frames \
+              -show_entries format=duration -of default=noprint_wrappers=1 $f
+          done
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 ${{ matrix.id }}-master.mp4)
+          FRAMES=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 ${{ matrix.id }}-master.mp4)
+          python3 -c "d=float('$DUR'); assert abs(d-45.0)<0.05, d; assert int('$FRAMES')==1350"
+          ls -la ${{ matrix.id }}-*.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ matrix.id }}
+          path: |
+            sloyd-videos-5/${{ matrix.id }}-master.mp4
+            sloyd-videos-5/${{ matrix.id }}-audit.mp4
+          retention-days: 30
+          if-no-files-found: error
