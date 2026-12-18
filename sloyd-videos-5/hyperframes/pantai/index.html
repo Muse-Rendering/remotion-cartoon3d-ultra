@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><title>Senja di Tepi Pantai — overlay</title>
+<style>
+  html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:transparent;
+    font-family:Georgia,'Times New Roman',serif;}
+  #root{position:relative;width:1080px;height:1920px;}
+  .clip{position:absolute;left:0;width:1080px;text-align:center;color:#fff;
+    text-shadow:0 4px 30px rgba(0,0,0,.65),0 0 60px rgba(255,150,90,.40);}
+  #title{top:150px;}
+  #title .kicker{font-family:Arial,sans-serif;font-size:34px;letter-spacing:14px;color:#ffd2a8;}
+  #title h1{margin:14px 60px 0;font-size:96px;font-weight:600;letter-spacing:2px;line-height:1.12;}
+  #title .rule{width:220px;height:3px;margin:30px auto 0;
+    background:linear-gradient(90deg,transparent,#ffb37a,transparent);}
+  #endcard{bottom:210px;}
+  #endcard .line{margin:0 70px;font-size:56px;font-style:italic;line-height:1.25;}
+  #endcard .sub{margin-top:20px;font-family:Arial,sans-serif;font-size:30px;
+    letter-spacing:8px;color:#ffd2a8;}
+  #endcard .credit{margin-top:14px;font-family:Arial,sans-serif;font-size:24px;
+    letter-spacing:2px;color:rgba(255,255,255,.85);}
+</style></head>
+<body>
+<div id="root" data-composition-id="pantai-overlay" data-width="1080" data-height="1920" data-duration="45">
+  <div id="title" class="clip" data-start="0.3" data-duration="3.1" data-track-index="0">
+    <div class="kicker">TEPI PANTAI</div>
+    <h1>Senja di Tepi Pantai</h1>
+    <div class="rule"></div>
+  </div>
+  <div id="endcard" class="clip" data-start="41.3" data-duration="3.7" data-track-index="0">
+    <div class="line">“Ombak pulang, hati pun tenang.”</div>
+    <div class="sub">THE DIVERGENT</div>
+    <div class="credit">Model 3D: Sloyd · CC BY 4.0</div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script>
+  window.__timelines = window.__timelines || {};
+  const tl = gsap.timeline({paused: true});
+  tl.fromTo('#title', {opacity: 0, y: 46}, {opacity: 1, y: 0, duration: 0.9, ease: 'power3.out'}, 0.3)
+    .to('#title', {opacity: 0, y: -30, duration: 0.7, ease: 'power2.in'}, 2.7)
+    .fromTo('#endcard', {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.9, ease: 'power3.out'}, 41.3)
+    .to('#endcard', {opacity: 0, duration: 0.5, ease: 'power1.in'}, 44.5);
+  window.__timelines['pantai-overlay'] = tl;
+</script>
+</body></html>
